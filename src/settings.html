@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #fafafa; }
+    h2 { margin-top: 0; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
+    }
+    input[type="checkbox"] { margin-right: 10px; }
+    .checkbox-label { display: flex; align-items: center; font-weight: normal; }
+    button {
+      padding: 10px 15px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px;
+    }
+    button:hover { background: #218838; }
+  </style>
+</head>
+<body>
+  <h2>Pet Settings</h2>
+  <div class="form-group">
+    <label class="checkbox-label">
+      <input type="checkbox" id="enabled"> Enable Pet Visits
+    </label>
+  </div>
+  
+  <div class="form-group">
+    <label>Visit Frequency (minutes)</label>
+    <input type="number" id="visitFrequency" min="1">
+  </div>
+  
+  <div class="form-group">
+    <label>Water Reminder Frequency (minutes, 0 to disable)</label>
+    <input type="number" id="waterFrequency" min="0">
+  </div>
+  
+  <div class="form-group">
+    <label>Pet Size (px)</label>
+    <input type="number" id="petSize" min="50" max="500">
+  </div>
+
+  <div class="form-group">
+    <label class="checkbox-label">
+      <input type="checkbox" id="launchOnStart"> Launch on Startup
+    </label>
+  </div>
+
+  <hr>
+  <h3>Quiet Hours</h3>
+  <div class="form-group">
+    <label class="checkbox-label">
+      <input type="checkbox" id="quietHoursEnabled"> Enable Quiet Hours (Pause visits)
+    </label>
+  </div>
+  <div class="form-group" style="display: flex; gap: 10px;">
+    <div>
+      <label>Start Time</label>
+      <input type="time" id="quietHoursStart">
+    </div>
+    <div>
+      <label>End Time</label>
+      <input type="time" id="quietHoursEnd">
+    </div>
+  </div>
+
+  <hr>
+  <h3>AI Chat Mode</h3>
+  <div class="form-group">
+    <label class="checkbox-label">
+      <input type="checkbox" id="aiEnabled"> Enable AI Mode (OpenAI)
+    </label>
+  </div>
+  <div class="form-group">
+    <label>OpenAI API Key</label>
+    <input type="text" id="apiKey" placeholder="sk-...">
+  </div>
+
+  <button id="save-btn">Save Settings</button>
+
+  <script src="settings.js"></script>
+</body>
+</html>

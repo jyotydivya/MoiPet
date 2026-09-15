@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: transparent;
+      display: flex; justify-content: center; align-items: center;
+    }
+    img {
+      width: 40px; height: 40px;
+      cursor: pointer;
+      filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.3));
+    }
+  </style>
+</head>
+<body>
+  <img src="" id="summon-btn" alt="Summon">
+  <script>
+    // using window.electronAPI
+    const summonBtn = document.getElementById('summon-btn');
+    
+    let isDragging = false;
+    let startX = 0, startY = 0;
+
+    summonBtn.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isDragging = false;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (e.buttons !== 1) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        isDragging = true;
+        window.electronAPI.send('drag-window', { x: dx, y: dy, windowType: 'summon' });
+      }
+    });
+
+    summonBtn.addEventListener('click', () => {
+      if (!isDragging) {
+        window.electronAPI.send('summon');
+      }
+    });
+    // Prevent dragging image natively, rely on window drag
+    summonBtn.ondragstart = () => false;
+
+    // Dynamically load the pet image
+    const extensions = ['png', 'gif', 'webp', 'jpg', 'jpeg', 'svg'];
+    let extIndex = 0;
+    function tryLoadImage() {
+      if (extIndex >= extensions.length) {
+        summonBtn.src = '../assets/pet.svg'; // fallback
+        return;
+      }
+      const testImg = new Image();
+      const src = `../assets/pet.${extensions[extIndex]}`;
+      testImg.onload = () => {
+        summonBtn.src = src;
+      };
+      testImg.onerror = () => {
+        extIndex++;
+        tryLoadImage();
+      };
+      testImg.src = src;
+    }
+    tryLoadImage();
+  </script>
+</body>
+</html>
