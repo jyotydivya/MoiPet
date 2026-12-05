@@ -1,6 +1,8 @@
 @echo off
-REM Starts MoiPet with no console window. Safe to double-click repeatedly: a second launch exits immediately (single-instance lock).
+REM MoiPet toggle: starts MoiPet if it is not running, closes it if it is. One shortcut for both.
 cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$p = Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe' OR Name='python.exe' OR Name='MoiPet.exe'\" | Where-Object { $_.CommandLine -match 'desktop\.app' -or $_.Name -eq 'MoiPet.exe' }; if ($p) { $p | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }; exit 10 } else { exit 0 }"
+if %errorlevel%==10 exit /b 0
 if not exist ".venv\Scripts\pythonw.exe" (
   echo Virtual environment not found. See docs\DEVELOPMENT.md
   pause & exit /b 1

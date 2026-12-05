@@ -1,24 +1,39 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / Frontend
 node_modules/
-.env
-settings.json
+frontend/node_modules/
+frontend/dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.DS_Store
+
+# Build / Packaging / Logs
 dist/
 build/
 out/
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-frontend/node_modules/
-frontend/dist/
+*.spec.bak
+build_log.txt
+*.log
+
+# Local models, runtime state & verification outputs
+.env
+settings.json
 *.gguf
 models/*.task
 models/*.onnx
 models/*.onnx.json
-build/
-*.spec.bak
+moipet.db*
+report.json*
+perf.json
+tour.json*
 
-build_log.txt
+# OS
+.DS_Store
+Thumbs.db
