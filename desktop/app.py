@@ -1,0 +1,233 @@
+"""MoiPet entry point:  python -m desktop.app   (add --smoke-test to start, verify, and exit)."""
+from __future__ import annotations
+import argparse, json, logging, os, sys, time
+from pathlib import Path
+
+if getattr(sys, "frozen", False):
+    sys.path.insert(0, getattr(sys, "_MEIPASS", ""))
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from desktop.scheme import MoipetSchemeHandler, register_scheme   # noqa: E402  (scheme registration must precede QApplication)
+
+register_scheme()
+
+from PySide6.QtCore import QLockFile, QTimer, Qt   # noqa: E402
+from PySide6.QtGui import QIcon   # noqa: E402
+from PySide6.QtWebEngineCore import QWebEngineProfile   # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox   # noqa: E402
+
+from backend.core import paths   # noqa: E402
+from backend.services.app_service import AppService   # noqa: E402
+from desktop.host import QtHost   # noqa: E402
+from desktop.system_tray import Tray   # noqa: E402
+from desktop.web_channel import EventRelay   # noqa: E402
+from desktop.window_manager import WindowManager   # noqa: E402
+
+log = logging.getLogger("moipet.app")
+
+
+class MoiPetApp:
+    def __init__(self, qapp: QApplication, data_dir: Path | None = None) -> None:
+        self.qapp = qapp
+        self.host = QtHost()
+        legacy = paths.ROOT / "legacy" / "settings.json"
+        self.service = AppService(data_dir, host=self.host, legacy_settings=legacy)
+        self.relay = EventRelay(); self.relay.attach(self.service)
+        self.profile = QWebEngineProfile("moipet", qapp)   # named profile -> persistent storage under the Qt data dir
+        self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
+        self.handler = MoipetSchemeHandler(paths.frontend_dist(), self.service.characters, qapp)
+        self.profile.installUrlSchemeHandler(b"moipet", self.handler)
+        self.wm = WindowManager(self.service, self.relay, self.profile)
+        self.host.wm = self.wm
+        self.host.quit_cb = self.quit
+        icon = paths.ROOT / "assets" / "moipet.png"
+        self.tray = Tray(self.service, self.wm, icon if icon.exists() else None, self.quit)
+        if icon.exists():
+            qapp.setWindowIcon(QIcon(str(icon)))
+        self.timer = QTimer(); self.timer.timeout.connect(self.service.tick); self.timer.start(1000)
+        qapp.aboutToQuit.connect(self.cleanup)
+        self._closed = False
+
+    def start(self) -> None:
+        self.service.start()
+        if self.service.settings.pet.enabled:
+            self.wm.show_pet(True)
+
+    def quit(self) -> None:
+        self.qapp.quit()
+
+    def cleanup(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        self.timer.stop()
+        self.wm.close_all()
+        self.tray.hide()
+        self.service.shutdown()    # stops camera, cancels generation, closes SQLite
+        log.info("shutdown complete")
+
+
+def click_through_probe(app: "MoiPetApp") -> dict:
+    """Real Windows hit-testing: a point on the pet must resolve to our window, a point in its transparent area must not."""
+    import ctypes
+    from ctypes import wintypes
+    pet = app.wm.pet
+    u = ctypes.windll.user32
+    u.WindowFromPoint.argtypes = [wintypes.POINT]; u.WindowFromPoint.restype = wintypes.HWND
+    u.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]; u.GetAncestor.restype = wintypes.HWND
+    def root_at(x: int, y: int) -> int:
+        h = u.WindowFromPoint(wintypes.POINT(x, y))
+        return int(u.GetAncestor(h, 2) or 0) if h else 0
+    mine = int(pet.winId())
+    d = pet.devicePixelRatio()                           # Win32 hit-testing is in physical pixels
+    g = pet.geometry(); mask = pet.mask().boundingRect()
+    outside = (int((g.x() + 2) * d), int((g.y() + 2) * d))   # top-left corner: transparent
+    inside = (int((g.x() + mask.center().x()) * d), int((g.y() + mask.center().y()) * d))
+    return {"mask_rect": [mask.x(), mask.y(), mask.width(), mask.height()], "window_rect": [g.x(), g.y(), g.width(), g.height()],
+            "dpr": d, "inside_hits_pet": root_at(*inside) == mine, "transparent_corner_hits_pet": root_at(*outside) == mine}
+
+
+def smoke_test(app: MoiPetApp, out: str | None) -> None:
+    """Starts the real UI, waits for React to boot via the bridge, verifies key behaviours, writes a JSON report and quits."""
+    report: dict = {"windows": {}, "checks": {}}
+
+    def step1() -> None:
+        pet = app.wm.pet
+        report["checks"]["pet_window_visible"] = bool(pet and pet.isVisible())
+        report["checks"]["backend_events"] = len(app.service.behaviour.history)
+        pet.page().runJavaScript("document.querySelectorAll('[data-testid=character]').length", lambda v: report["checks"].__setitem__("character_elements", v))
+        pet.page().runJavaScript("document.querySelector('[data-testid=character]')?.dataset.character", lambda v: report["checks"].__setitem__("active_character_dom", v))
+        pet.page().runJavaScript("document.body.innerText.slice(0,120)", lambda v: report["checks"].__setitem__("pet_text", v))
+        app.wm.pet.raise_()
+        QTimer.singleShot(1200, probe)
+        app.service.dispatch("set_character", ["default-cat"])
+
+    def probe() -> None:
+        report["checks"]["click_through"] = click_through_probe(app)
+        if out:
+            try:
+                from PIL import ImageGrab
+                g = app.wm.pet.geometry()
+                d = app.wm.pet.devicePixelRatio()
+                ImageGrab.grab(bbox=(int(g.x() * d), int(g.y() * d), int((g.x() + g.width()) * d), int((g.y() + g.height()) * d)), all_screens=True).save(out + ".desktop.png")
+            except Exception as e:
+                report["checks"]["desktop_grab"] = repr(e)
+        if out:
+            app.wm.pet.grab().save(out + ".pet.png")
+            for k, w in app.wm.windows.items():
+                w.grab().save(f"{out}.{k}.png")
+
+    def step2() -> None:
+        app.wm.pet.page().runJavaScript("document.querySelector('[data-testid=character]')?.dataset.character + '|' + document.querySelector('[data-testid=character]')?.dataset.rendering",
+                                        lambda v: report["checks"].__setitem__("after_switch_to_cat", v))
+        app.service.dispatch("set_character", ["default-cube3d"])
+        app.wm.open_window("chat"); app.wm.open_window("settings")
+
+    def step3() -> None:
+        app.wm.pet.page().runJavaScript("document.querySelector('[data-testid=character]')?.dataset.character + '|' + document.querySelector('[data-testid=character]')?.dataset.rendering + '|canvas=' + document.querySelectorAll('canvas').length",
+                                        lambda v: report["checks"].__setitem__("after_switch_to_3d", v))
+        report["windows"] = {k: w.isVisible() for k, w in app.wm.windows.items()}
+        app.service.dispatch("set_character", ["default-dog"])
+
+    def finish() -> None:
+        report["checks"]["character_persisted"] = app.service.settings.pet.active_character
+        report["checks"]["camera_state"] = app.service.camera.state
+        for k in list(app.wm.windows):
+            app.wm.close_window(k)
+        report["checks"]["windows_after_close"] = len(app.wm.windows)
+        from desktop.window_manager import JS_MESSAGES
+        report["js_messages"] = list(JS_MESSAGES)
+        if out:
+            Path(out).write_text(json.dumps(report, indent=2), "utf-8")
+        print(json.dumps(report, indent=2))
+        app.quit()
+
+    for ms, fn in ((4000, step1), (7000, step2), (10500, step3), (13000, finish)):
+        QTimer.singleShot(ms, fn)
+
+
+def perf_run(app: "MoiPetApp", out: str) -> None:
+    """Measures startup, RAM (whole process tree incl. WebEngine renderers), CPU and animation FPS per scenario. Real numbers on THIS machine."""
+    import psutil
+    proc = psutil.Process()
+    result: dict = {"cores": psutil.cpu_count(logical=True), "scenarios": {}}
+    result["startup_to_backend_ready_s"] = round(time.time() - proc.create_time(), 2)
+
+    def poll_ready() -> None:
+        if "startup_to_react_ready_s" in result:
+            return
+        app.wm.pet.page().runJavaScript("!!document.querySelector('[data-testid=character]')", on_ready)
+        QTimer.singleShot(50, poll_ready)
+
+    def on_ready(ok) -> None:
+        if ok and "startup_to_react_ready_s" not in result:
+            result["startup_to_react_ready_s"] = round(time.time() - proc.create_time(), 2)
+    QTimer.singleShot(0, poll_ready)
+
+    def tree():
+        return [proc, *proc.children(recursive=True)]
+    for p_ in tree():
+        p_.cpu_percent(None)
+    samples: list[tuple[float, float]] = []
+
+    def sample() -> None:
+        ps = tree()
+        rss = sum(p_.memory_info().rss for p_ in ps if p_.is_running()) / 1e6
+        cpu = sum(p_.cpu_percent(None) for p_ in ps if p_.is_running())
+        samples.append((rss, cpu))
+
+    fps_js = "window.__fps=0;(()=>{let n=0,t0=performance.now();function f(t){n++;if(t-t0>=3000){window.__fps=n*1000/(t-t0);return}requestAnimationFrame(f)}requestAnimationFrame(f)})()"
+    scenarios = [("idle_dog_image", "default-dog"), ("sprite_cat", "default-cat"), ("model3d_cube", "default-cube3d")]
+    state = {"i": -1}
+
+    def begin() -> None:
+        state["i"] += 1
+        if state["i"] >= len(scenarios):
+            result["process_count"] = len(tree()); result["process_names"] = sorted(p_.name() for p_ in tree())
+            Path(out).write_text(json.dumps(result, indent=2), "utf-8"); print(json.dumps(result, indent=2)); app.quit(); return
+        name, cid = scenarios[state["i"]]
+        app.service.dispatch("set_character", [cid]); samples.clear()
+        QTimer.singleShot(2500, lambda: (app.wm.pet.page().runJavaScript(fps_js), [proc.cpu_percent(None)] + [p_.cpu_percent(None) for p_ in proc.children(recursive=True)]))
+        for k in range(3, 10):
+            QTimer.singleShot(k * 1000, sample)
+        QTimer.singleShot(10_000, lambda: app.wm.pet.page().runJavaScript("window.__fps", lambda v: finish(name, v)))
+
+    def finish(name: str, fps) -> None:
+        rss = [a for a, _ in samples]; cpu = [b for _, b in samples]
+        result["scenarios"][name] = {"rss_mb_mean": round(sum(rss) / len(rss), 1), "rss_mb_max": round(max(rss), 1),
+                                     "cpu_percent_of_one_core_mean": round(sum(cpu) / len(cpu), 1), "animation_fps": round(float(fps or 0), 1)}
+        begin()
+    QTimer.singleShot(3000, begin)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--smoke-test", metavar="REPORT", nargs="?", const="", help="start, verify the UI boots, write a report and exit")
+    ap.add_argument("--perf", metavar="REPORT", help="measure startup/RAM/CPU/FPS and write a JSON report")
+    ap.add_argument("--data-dir", help="override the data directory (for tests)")
+    args, qt_args = ap.parse_known_args(argv)
+    if os.environ.get("MOIPET_SOFTWARE") == "1":
+        os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu")
+    qapp = QApplication([sys.argv[0], *qt_args])
+    qapp.setApplicationName("MoiPet"); qapp.setOrganizationName("MoiPet")
+    qapp.setQuitOnLastWindowClosed(False)
+    data_dir = Path(args.data_dir) if args.data_dir else paths.data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(data_dir / "moipet.lock"))
+    if not lock.tryLock(100):
+        QMessageBox.information(None, "MoiPet", "MoiPet is already running (check the system tray).")
+        return 1
+    app = MoiPetApp(qapp, data_dir if args.data_dir else None)
+    app.start()
+    if args.smoke_test is not None:
+        smoke_test(app, args.smoke_test or None)
+    if args.perf:
+        perf_run(app, args.perf)
+    code = qapp.exec()
+    lock.unlock()
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

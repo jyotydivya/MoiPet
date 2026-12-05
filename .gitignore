@@ -8,3 +8,17 @@ yarn-error.log*
 dist/
 build/
 out/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+*.gguf
+models/*.task
+models/*.onnx
+models/*.onnx.json
+build/
+*.spec.bak
+
+build_log.txt
