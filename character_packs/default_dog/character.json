@@ -1,0 +1,325 @@
+{
+  "id": "default-dog",
+  "name": "Biscuit (Dog)",
+  "description": "Your fluffy pixel-art dog: idle/blink, walk, run, sit, sleep, jump, play with paws and stretch.",
+  "character_type": "dog",
+  "version": "3.0.0",
+  "author": "MoiPet owner",
+  "license": "User-supplied artwork",
+  "rendering": {
+    "type": "sprite",
+    "default_size": 220,
+    "animation_speed": 1.0,
+    "facing": "right",
+    "pixel_art": true
+  },
+  "animations": {
+    "idle": {
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
+      "loop": true
+    },
+    "walk": {
+      "file": "sprites/walk.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 9,
+      "loop": true
+    },
+    "run": {
+      "file": "sprites/run.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 13,
+      "loop": true
+    },
+    "sit": {
+      "file": "sprites/sit.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
+      "loop": true
+    },
+    "drowsy": {
+      "file": "sprites/drowsy.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 3,
+      "loop": true
+    },
+    "sleep": {
+      "file": "sprites/sleep.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 3,
+      "loop": true
+    },
+    "jump": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 9,
+      "loop": false
+    },
+    "play": {
+      "file": "sprites/play.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 8,
+      "loop": true
+    },
+    "stretch": {
+      "file": "sprites/stretch.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 6,
+      "loop": false
+    },
+    "attention": {
+      "file": "sprites/run.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 11,
+      "loop": true
+    },
+    "happy": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 9,
+      "loop": false
+    },
+    "celebrate": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 11,
+      "loop": true
+    },
+    "talk": {
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
+      "loop": true
+    },
+    "focus": {
+      "file": "sprites/sit.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
+      "loop": true
+    },
+    "sad": {
+      "file": "sprites/drowsy.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 3,
+      "loop": true
+    },
+    "bored": {
+      "file": "sprites/stretch.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 6,
+      "loop": false
+    },
+    "cleaning": {
+      "file": "sprites/play.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "state_map": {
+    "idle": "idle",
+    "walking": "walk",
+    "playing": "play",
+    "happy": "jump",
+    "sad": "sad",
+    "sleeping": "sleep",
+    "focus": "sit",
+    "bored": "stretch",
+    "attention": "run",
+    "drowsy": "drowsy",
+    "cleaning": "play",
+    "celebrating": "celebrate",
+    "talking": "idle"
+  },
+  "expressions": {
+    "happy": {
+      "animation": "happy"
+    },
+    "sleepy": {
+      "animation": "drowsy"
+    },
+    "sad": {
+      "animation": "sad"
+    }
+  },
+  "sounds": {},
+  "behaviour_map": {
+    "USER_RETURNED": {
+      "animation": "run",
+      "movement": "approach",
+      "sound": "bark",
+      "say": [
+        "Woof! Welcome back!"
+      ]
+    },
+    "DROWSY_CHECKIN": {
+      "animation": "sit",
+      "movement": "approach",
+      "sound": "whine",
+      "say": [
+        "*soft woof* You looked sleepy. All good?"
+      ]
+    },
+    "DROWSY_REPEATED": {
+      "animation": "drowsy",
+      "movement": "approach",
+      "sound": "whine",
+      "say": [
+        "You keep nodding off. Maybe a walk or a nap?"
+      ]
+    },
+    "DROWSY_PERSISTENT": {
+      "animation": "jump",
+      "movement": "approach",
+      "sound": "bark",
+      "say": [
+        "WOOF! Wake up! Please take a break."
+      ]
+    },
+    "IDLE_ALERT": {
+      "animation": "run",
+      "movement": "approach",
+      "sound": "bark",
+      "say": [
+        "Woof? You've been away a while. Everything okay?"
+      ]
+    },
+    "WAKE_UP": {
+      "animation": "jump",
+      "movement": "approach",
+      "sound": "bark",
+      "say": [
+        "Woof woof! Time to wake up!"
+      ]
+    },
+    "WATER_REMINDER": {
+      "animation": "play",
+      "sound": "bark",
+      "say": [
+        "Woof! Water time!"
+      ]
+    },
+    "CHECK_IN": {
+      "animation": "walk",
+      "sound": "bark",
+      "say": [
+        "Just checking in!"
+      ]
+    },
+    "FOCUS_COMPLETE": {
+      "animation": "jump",
+      "sound": "happy",
+      "say": [
+        "You did it! Great focus session!"
+      ]
+    },
+    "FOCUS_BREAK": {
+      "animation": "stretch",
+      "sound": "happy",
+      "say": [
+        "Break time! Stretch those legs."
+      ]
+    },
+    "SUMMONED": {
+      "animation": "run",
+      "movement": "approach",
+      "sound": "bark",
+      "say": [
+        "I'm here!"
+      ]
+    },
+    "STARTUP": {
+      "animation": "jump",
+      "sound": "bark",
+      "say": [
+        "Good morning! I'm ready!"
+      ]
+    },
+    "PETTED": {
+      "animation": "jump",
+      "sound": "happy"
+    },
+    "PLAY": {
+      "animation": "play",
+      "sound": "happy"
+    },
+    "BORED": {
+      "animation": "stretch",
+      "say": [
+        "*stretches and yawns*"
+      ]
+    },
+    "CLEANING_START": {
+      "animation": "play",
+      "say": [
+        "Time to sweep the dust away!"
+      ]
+    }
+  },
+  "personality": {
+    "system_prompt": "You are Biscuit, a friendly, loyal, slightly playful fluffy dog who lives on the user's desktop. You help the user remember to drink water, stretch and take breaks, but you are never annoying. Reply in one or two short sentences, speak like a small companion, and never claim to be an AI assistant. Occasionally add a dog action in asterisks.",
+    "traits": [
+      "loyal",
+      "playful",
+      "encouraging"
+    ],
+    "dialogue_style": "Warm and concise; occasional 'woof'.",
+    "voice": {
+      "rate": 1.05,
+      "pitch": 1.0,
+      "label": "bright"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[project]
+name = "moipet"
+version = "2.0.0"
+description = "MoiPet - local-first AI desktop companion (PySide6 + React)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: slow tests", "gui: needs Qt WebEngine"]

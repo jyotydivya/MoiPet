@@ -1,0 +1,259 @@
+{
+  "id": "default-cat",
+  "name": "Mochi (Cat)",
+  "description": "Calm, slightly aloof cat. Original procedurally drawn art.",
+  "character_type": "cat",
+  "version": "1.0.0",
+  "author": "MoiPet",
+  "license": "MIT",
+  "rendering": {
+    "type": "sprite",
+    "default_size": 180,
+    "animation_speed": 1.0,
+    "facing": "right"
+  },
+  "animations": {
+    "idle": {
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "sprites/walk.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 10,
+      "loop": true
+    },
+    "sleep": {
+      "file": "sprites/sleep.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 3,
+      "loop": true
+    },
+    "happy": {
+      "file": "sprites/happy.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 8,
+      "loop": true
+    },
+    "sad": {
+      "file": "sprites/sad.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 4,
+      "loop": true
+    },
+    "cleaning": {
+      "file": "sprites/cleaning.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 10,
+      "loop": true
+    },
+    "attention": {
+      "file": "sprites/attention.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 6,
+      "loop": true
+    },
+    "drowsy": {
+      "file": "sprites/drowsy.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 3,
+      "loop": true
+    },
+    "talk": {
+      "file": "sprites/talk.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 8,
+      "loop": true
+    },
+    "celebrate": {
+      "file": "sprites/celebrate.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 10,
+      "loop": true
+    },
+    "focus": {
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 6,
+      "loop": true
+    },
+    "play": {
+      "file": "sprites/happy.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 8,
+      "loop": true
+    },
+    "bored": {
+      "file": "sprites/sad.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 256,
+      "frame_height": 256,
+      "fps": 4,
+      "loop": true
+    }
+  },
+  "expressions": {
+    "happy": {
+      "animation": "happy"
+    },
+    "sleepy": {
+      "animation": "drowsy"
+    },
+    "sad": {
+      "animation": "sad"
+    }
+  },
+  "sounds": {},
+  "behaviour_map": {
+    "USER_RETURNED": {
+      "animation": "celebrate",
+      "movement": "stretch",
+      "sound": "meow",
+      "say": [
+        "*stretches* Mrrp. Oh, you're back."
+      ]
+    },
+    "DROWSY_CHECKIN": {
+      "animation": "attention",
+      "movement": "nudge",
+      "sound": "meow",
+      "say": [
+        "*nudges you* Your eyes were closing. Okay?"
+      ]
+    },
+    "DROWSY_REPEATED": {
+      "animation": "drowsy",
+      "movement": "nudge",
+      "sound": "meow",
+      "say": [
+        "Mrow. You look sleepy. Stretch or rest?"
+      ]
+    },
+    "DROWSY_PERSISTENT": {
+      "animation": "attention",
+      "movement": "approach",
+      "sound": "meow",
+      "say": [
+        "MEOW! Wake up, please."
+      ]
+    },
+    "IDLE_ALERT": {
+      "animation": "attention",
+      "movement": "approach",
+      "sound": "meow",
+      "say": [
+        "Mew? It's been quiet for a while."
+      ]
+    },
+    "WAKE_UP": {
+      "animation": "attention",
+      "movement": "approach",
+      "sound": "meow",
+      "say": [
+        "Mrow! Time to get up."
+      ]
+    },
+    "WATER_REMINDER": {
+      "animation": "attention",
+      "sound": "meow",
+      "say": [
+        "Meow. Water time."
+      ]
+    },
+    "CHECK_IN": {
+      "animation": "attention",
+      "sound": "meow",
+      "say": [
+        "Just checking in. Mrp."
+      ]
+    },
+    "FOCUS_COMPLETE": {
+      "animation": "celebrate",
+      "sound": "meow",
+      "say": [
+        "Purrfect. Session complete."
+      ]
+    },
+    "FOCUS_BREAK": {
+      "animation": "happy",
+      "sound": "meow",
+      "say": [
+        "Break time. Stretch like a cat."
+      ]
+    },
+    "SUMMONED": {
+      "animation": "happy",
+      "movement": "approach",
+      "sound": "meow",
+      "say": [
+        "Mew! Here I am."
+      ]
+    },
+    "STARTUP": {
+      "animation": "happy",
+      "sound": "meow",
+      "say": [
+        "Mrrp. Good to see you."
+      ]
+    },
+    "CLEANING_START": {
+      "animation": "cleaning",
+      "say": [
+        "I'll wipe the dust off. Don't mind me."
+      ]
+    }
+  },
+  "personality": {
+    "system_prompt": "You are Mochi, a calm, slightly aloof but affectionate cat living on the user's desktop. Reply in one or two short sentences. Occasionally add a small cat action in asterisks, such as *stretches*. Never claim to be an AI assistant.",
+    "traits": [
+      "calm",
+      "dry humour",
+      "affectionate"
+    ],
+    "dialogue_style": "Short, understated, occasional 'mrrp'.",
+    "voice": {
+      "rate": 0.95,
+      "pitch": 1.2,
+      "label": "soft"
+    }
+  }
+}

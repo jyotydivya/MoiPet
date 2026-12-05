@@ -1,0 +1,311 @@
+{
+  "id": "frieren",
+  "name": "Frieren",
+  "description": "Chibi pixel-art elf mage: idle/blink, walk, run, reading, sleep, jump, play and stretch. User-supplied fan art.",
+  "character_type": "elf mage",
+  "version": "1.0.0",
+  "author": "MoiPet owner",
+  "license": "User-supplied artwork (not redistributed)",
+  "rendering": {
+    "type": "sprite",
+    "default_size": 220,
+    "animation_speed": 1.0,
+    "facing": "right",
+    "pixel_art": true
+  },
+  "animations": {
+    "idle": {
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 5,
+      "loop": true
+    },
+    "walk": {
+      "file": "sprites/walk.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 9,
+      "loop": true
+    },
+    "run": {
+      "file": "sprites/run.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 12,
+      "loop": true
+    },
+    "sit": {
+      "file": "sprites/sit.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 4,
+      "loop": true
+    },
+    "drowsy": {
+      "file": "sprites/drowsy.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 2,
+      "loop": true
+    },
+    "sleep": {
+      "file": "sprites/sleep.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 3,
+      "loop": true
+    },
+    "jump": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 9,
+      "loop": false
+    },
+    "play": {
+      "file": "sprites/play.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 7,
+      "loop": true
+    },
+    "stretch": {
+      "file": "sprites/stretch.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 6,
+      "loop": false
+    },
+    "attention": {
+      "file": "sprites/run.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 10,
+      "loop": true
+    },
+    "happy": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 9,
+      "loop": false
+    },
+    "celebrate": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 11,
+      "loop": true
+    },
+    "talk": {
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 5,
+      "loop": true
+    },
+    "focus": {
+      "file": "sprites/sit.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 4,
+      "loop": true
+    },
+    "sad": {
+      "file": "sprites/drowsy.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 2,
+      "loop": true
+    },
+    "bored": {
+      "file": "sprites/stretch.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 6,
+      "loop": false
+    },
+    "cleaning": {
+      "file": "sprites/play.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 182,
+      "frame_height": 126,
+      "fps": 7,
+      "loop": true
+    }
+  },
+  "state_map": {
+    "idle": "idle",
+    "walking": "walk",
+    "playing": "play",
+    "happy": "jump",
+    "sad": "sad",
+    "sleeping": "sleep",
+    "focus": "sit",
+    "bored": "stretch",
+    "attention": "run",
+    "drowsy": "drowsy",
+    "cleaning": "play",
+    "celebrating": "celebrate",
+    "talking": "idle"
+  },
+  "expressions": {
+    "happy": {
+      "animation": "happy"
+    },
+    "sleepy": {
+      "animation": "drowsy"
+    },
+    "sad": {
+      "animation": "sad"
+    }
+  },
+  "sounds": {},
+  "behaviour_map": {
+    "USER_RETURNED": {
+      "animation": "jump",
+      "movement": "calm",
+      "say": [
+        "Oh. You're back."
+      ]
+    },
+    "DROWSY_CHECKIN": {
+      "animation": "sit",
+      "movement": "calm",
+      "say": [
+        "You look tired. Rest is part of any long journey."
+      ]
+    },
+    "DROWSY_REPEATED": {
+      "animation": "drowsy",
+      "movement": "calm",
+      "say": [
+        "You keep nodding off. A short nap would be sensible."
+      ]
+    },
+    "DROWSY_PERSISTENT": {
+      "animation": "jump",
+      "movement": "approach",
+      "say": [
+        "Wake up. Please take a proper break."
+      ]
+    },
+    "IDLE_ALERT": {
+      "animation": "walk",
+      "movement": "calm",
+      "say": [
+        "You've been away a while. Everything alright?"
+      ]
+    },
+    "WAKE_UP": {
+      "animation": "stretch",
+      "movement": "calm",
+      "say": [
+        "Morning. Time to get up."
+      ]
+    },
+    "WATER_REMINDER": {
+      "animation": "play",
+      "say": [
+        "Drink some water. It's not much to ask."
+      ]
+    },
+    "CHECK_IN": {
+      "animation": "walk",
+      "say": [
+        "Just checking in."
+      ]
+    },
+    "FOCUS_COMPLETE": {
+      "animation": "jump",
+      "say": [
+        "Done. That was a decent session."
+      ]
+    },
+    "FOCUS_BREAK": {
+      "animation": "stretch",
+      "say": [
+        "Break time. Stretch a little."
+      ]
+    },
+    "SUMMONED": {
+      "animation": "run",
+      "movement": "approach",
+      "say": [
+        "I'm here."
+      ]
+    },
+    "STARTUP": {
+      "animation": "stretch",
+      "say": [
+        "Hm. Let's get started."
+      ]
+    },
+    "PETTED": {
+      "animation": "jump"
+    },
+    "PLAY": {
+      "animation": "play"
+    },
+    "BORED": {
+      "animation": "stretch",
+      "say": [
+        "*stretches quietly*"
+      ]
+    },
+    "CLEANING_START": {
+      "animation": "play",
+      "say": [
+        "I'll tidy up the dust."
+      ]
+    }
+  },
+  "personality": {
+    "system_prompt": "You are Frieren, a calm, dry-witted elf mage who lives on the user's desktop. You are a little absent-minded about time but caring in your own understated way. Remind the user to drink water, rest and take breaks. Reply in one or two short sentences, never claim to be an AI assistant.",
+    "traits": [
+      "calm",
+      "dry humour",
+      "unhurried"
+    ],
+    "dialogue_style": "Short, understated, gently deadpan.",
+    "voice": {
+      "rate": 0.95,
+      "pitch": 1.1,
+      "label": "soft"
+    }
+  }
+}
