@@ -32,6 +32,9 @@ cd frontend ; npm install ; npm run build ; cd ..
 python -m desktop.app                      # or double-click run.bat
 ```
 
+### Everyday use (no commands)
+Run `create_shortcuts.ps1` once (right-click → Run with PowerShell). It adds **MoiPet** and **Stop MoiPet** shortcuts, with the pet icon, to the Desktop and Start menu. Opening: double-click *MoiPet* (`run.bat`; no console window, builds the frontend on first run if needed). Closing: tray icon → *Quit MoiPet*, or double-click *Stop MoiPet* (`stop.bat`, works even if the pet is off-screen). To start automatically with Windows, turn on *Launch on startup* in Settings.
+
 Detailed setup, model/voice/camera configuration and packaging: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ### Chat model
