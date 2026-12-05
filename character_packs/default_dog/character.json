@@ -1,71 +1,187 @@
 {
   "id": "default-dog",
   "name": "Biscuit (Dog)",
-  "description": "Your original MoiPet dog, migrated from the Electron version. Animated with allow-listed motion effects (single artwork).",
+  "description": "Your fluffy pixel-art dog: idle/blink, walk, run, sit, sleep, jump, play with paws and stretch.",
   "character_type": "dog",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": "MoiPet owner",
   "license": "User-supplied artwork",
   "rendering": {
-    "type": "image",
-    "image": "dog.webp",
-    "default_size": 180,
+    "type": "sprite",
+    "default_size": 220,
     "animation_speed": 1.0,
-    "facing": "right"
+    "facing": "right",
+    "pixel_art": true
   },
   "animations": {
     "idle": {
-      "effect": "breathe",
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
       "loop": true
     },
     "walk": {
-      "effect": "bob",
+      "file": "sprites/walk.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 9,
       "loop": true
     },
-    "sleep": {
-      "effect": "sleep",
+    "run": {
+      "file": "sprites/run.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 13,
       "loop": true
     },
-    "happy": {
-      "effect": "bounce",
-      "loop": true
-    },
-    "sad": {
-      "effect": "droop",
-      "loop": true
-    },
-    "cleaning": {
-      "effect": "sway",
-      "loop": true
-    },
-    "attention": {
-      "effect": "shake",
+    "sit": {
+      "file": "sprites/sit.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
       "loop": true
     },
     "drowsy": {
-      "effect": "droop",
+      "file": "sprites/drowsy.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 3,
+      "loop": true
+    },
+    "sleep": {
+      "file": "sprites/sleep.png",
+      "frames": 6,
+      "columns": 6,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 3,
+      "loop": true
+    },
+    "jump": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 9,
+      "loop": false
+    },
+    "play": {
+      "file": "sprites/play.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 8,
+      "loop": true
+    },
+    "stretch": {
+      "file": "sprites/stretch.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 6,
+      "loop": false
+    },
+    "attention": {
+      "file": "sprites/run.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 11,
+      "loop": true
+    },
+    "happy": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 9,
+      "loop": false
+    },
+    "celebrate": {
+      "file": "sprites/jump.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 11,
       "loop": true
     },
     "talk": {
-      "effect": "pulse",
+      "file": "sprites/idle.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
       "loop": true
-    },
-    "celebrate": {
-      "effect": "spin",
-      "loop": false
     },
     "focus": {
-      "effect": "breathe",
+      "file": "sprites/sit.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 5,
       "loop": true
     },
-    "play": {
-      "effect": "bounce",
+    "sad": {
+      "file": "sprites/drowsy.png",
+      "frames": 4,
+      "columns": 4,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 3,
       "loop": true
     },
     "bored": {
-      "effect": "sway",
+      "file": "sprites/stretch.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 6,
+      "loop": false
+    },
+    "cleaning": {
+      "file": "sprites/play.png",
+      "frames": 8,
+      "columns": 8,
+      "frame_width": 169,
+      "frame_height": 123,
+      "fps": 8,
       "loop": true
     }
+  },
+  "state_map": {
+    "idle": "idle",
+    "walking": "walk",
+    "playing": "play",
+    "happy": "jump",
+    "sad": "sad",
+    "sleeping": "sleep",
+    "focus": "sit",
+    "bored": "stretch",
+    "attention": "run",
+    "drowsy": "drowsy",
+    "cleaning": "play",
+    "celebrating": "celebrate",
+    "talking": "idle"
   },
   "expressions": {
     "happy": {
@@ -81,7 +197,7 @@
   "sounds": {},
   "behaviour_map": {
     "USER_RETURNED": {
-      "animation": "happy",
+      "animation": "run",
       "movement": "approach",
       "sound": "bark",
       "say": [
@@ -89,7 +205,7 @@
       ]
     },
     "DROWSY_CHECKIN": {
-      "animation": "attention",
+      "animation": "sit",
       "movement": "approach",
       "sound": "whine",
       "say": [
@@ -105,7 +221,7 @@
       ]
     },
     "DROWSY_PERSISTENT": {
-      "animation": "attention",
+      "animation": "jump",
       "movement": "approach",
       "sound": "bark",
       "say": [
@@ -113,7 +229,7 @@
       ]
     },
     "IDLE_ALERT": {
-      "animation": "attention",
+      "animation": "run",
       "movement": "approach",
       "sound": "bark",
       "say": [
@@ -121,7 +237,7 @@
       ]
     },
     "WAKE_UP": {
-      "animation": "attention",
+      "animation": "jump",
       "movement": "approach",
       "sound": "bark",
       "say": [
@@ -129,35 +245,35 @@
       ]
     },
     "WATER_REMINDER": {
-      "animation": "attention",
+      "animation": "play",
       "sound": "bark",
       "say": [
         "Woof! Water time!"
       ]
     },
     "CHECK_IN": {
-      "animation": "attention",
+      "animation": "walk",
       "sound": "bark",
       "say": [
         "Just checking in!"
       ]
     },
     "FOCUS_COMPLETE": {
-      "animation": "celebrate",
+      "animation": "jump",
       "sound": "happy",
       "say": [
         "You did it! Great focus session!"
       ]
     },
     "FOCUS_BREAK": {
-      "animation": "happy",
+      "animation": "stretch",
       "sound": "happy",
       "say": [
         "Break time! Stretch those legs."
       ]
     },
     "SUMMONED": {
-      "animation": "happy",
+      "animation": "run",
       "movement": "approach",
       "sound": "bark",
       "say": [
@@ -165,21 +281,35 @@
       ]
     },
     "STARTUP": {
-      "animation": "happy",
+      "animation": "jump",
       "sound": "bark",
       "say": [
         "Good morning! I'm ready!"
       ]
     },
+    "PETTED": {
+      "animation": "jump",
+      "sound": "happy"
+    },
+    "PLAY": {
+      "animation": "play",
+      "sound": "happy"
+    },
+    "BORED": {
+      "animation": "stretch",
+      "say": [
+        "*stretches and yawns*"
+      ]
+    },
     "CLEANING_START": {
-      "animation": "cleaning",
+      "animation": "play",
       "say": [
         "Time to sweep the dust away!"
       ]
     }
   },
   "personality": {
-    "system_prompt": "You are Biscuit, a friendly, loyal, slightly playful dog who lives on the user's desktop. You help the user remember to drink water, stretch and take breaks, but you are never annoying. Reply in one or two short sentences, speak like a small companion, and never claim to be an AI assistant. Occasionally add a dog action in asterisks.",
+    "system_prompt": "You are Biscuit, a friendly, loyal, slightly playful fluffy dog who lives on the user's desktop. You help the user remember to drink water, stretch and take breaks, but you are never annoying. Reply in one or two short sentences, speak like a small companion, and never claim to be an AI assistant. Occasionally add a dog action in asterisks.",
     "traits": [
       "loyal",
       "playful",

@@ -12,6 +12,7 @@ interface AppStore {
   animation: string | undefined
   bubble: Bubble | null
   facing: 'left' | 'right'
+  motion: 'none' | 'walk' | 'run'
   cleaning: { active: boolean; mode: string; seconds: number }
   notice: string
   camMetrics: { status: string; ear: number | null; closed_for: number; confidence: number; closures: number; threshold: number } | null
@@ -24,10 +25,18 @@ interface AppStore {
 }
 
 let bubbleId = 0
+let lastMove = 0, speedEma = 0, motionTimer: ReturnType<typeof setTimeout> | undefined
+/** Window movement (wander / approach / cleaning walk) drives locomotion: slow = walk, fast = run, stops 300 ms after the last step. */
+function noteMotion(dx: number, set: (p: Partial<AppStore>) => void) {
+  const now = performance.now(), dt = Math.max(1, now - lastMove); lastMove = now
+  speedEma = speedEma * 0.8 + (Math.abs(dx) / dt * 1000) * 0.2
+  set({ motion: speedEma > 450 ? 'run' : 'walk' })
+  clearTimeout(motionTimer); motionTimer = setTimeout(() => { speedEma = 0; set({ motion: 'none' }) }, 300)
+}
 let unsub: (() => void) | null = null
 
 export const useApp = create<AppStore>((set, get) => ({
-  ready: false, snap: null, character: null, petState: 'idle', animation: undefined, bubble: null, facing: 'right',
+  ready: false, snap: null, character: null, petState: 'idle', animation: undefined, bubble: null, facing: 'right', motion: 'none',
   cleaning: { active: false, mode: '', seconds: 0 }, notice: '', camMetrics: null,
   chat: { messages: [], streaming: '', generating: false, error: '', pendingMemory: null },
 
@@ -43,7 +52,7 @@ export const useApp = create<AppStore>((set, get) => ({
           break
         }
         case 'PET_SAY': set({ bubble: { id: ++bubbleId, text: String(p.text ?? '') } }); break
-        case 'PET_MOVE': if (typeof p.dx === 'number' && Math.abs(p.dx) > 0.5) set({ facing: p.dx > 0 ? 'right' : 'left' }); break
+        case 'PET_MOVE': if (typeof p.dx === 'number' && Math.abs(p.dx) > 0.5) { set({ facing: p.dx > 0 ? 'right' : 'left' }); noteMotion(p.dx, set) } break
         case 'CHARACTER_CHANGED': set(s => ({ character: p.character as CharacterManifest, snap: s.snap && { ...s.snap, pet: { ...s.snap.pet, character_id: p.character_id } } })); break
         case 'SETTINGS_CHANGED': set(s => ({ snap: s.snap && { ...s.snap, settings: p.settings } })); break
         case 'LIBRARY_CHANGED': set(s => ({ snap: s.snap && { ...s.snap, characters: p.characters } })); break

@@ -2,7 +2,7 @@ import type { AnimationDef, CharacterManifest } from '../bridge/types'
 
 /** Same fallback chains as backend/characters/manager.py so a character that lacks an animation degrades gracefully. */
 const FALLBACKS: Record<string, string[]> = {
-  celebrate: ['happy', 'idle'], happy: ['idle'], sad: ['idle'], drowsy: ['sleep', 'idle'], attention: ['happy', 'idle'], talk: ['idle'],
+  run: ['walk', 'idle'], celebrate: ['happy', 'idle'], happy: ['idle'], sad: ['idle'], drowsy: ['sleep', 'idle'], attention: ['happy', 'idle'], talk: ['idle'],
   focus: ['idle'], play: ['happy', 'walk', 'idle'], bored: ['sad', 'idle'], cleaning: ['walk', 'idle'], walk: ['idle'], sleep: ['idle'],
 }
 export const STATE_TO_ANIM: Record<string, string> = {
@@ -18,7 +18,7 @@ export function resolveAnimation(m: Pick<CharacterManifest, 'animations'> | null
 }
 
 export function animationFor(m: CharacterManifest | null, animation: string | undefined, state: string | undefined): { name: string; def: AnimationDef | null } {
-  const wanted = animation ?? STATE_TO_ANIM[state ?? 'idle']
+  const wanted = animation ?? m?.state_map?.[state ?? 'idle'] ?? STATE_TO_ANIM[state ?? 'idle']
   const name = resolveAnimation(m, wanted)
   return { name, def: m?.animations[name] ?? null }
 }

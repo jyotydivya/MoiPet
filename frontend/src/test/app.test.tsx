@@ -69,6 +69,23 @@ describe('character rendering and switching', () => {
     expect(Number(screen.getByTestId('sprite').getAttribute('data-frame'))).toBeGreaterThan(0)
     vi.useRealTimers()
   })
+  it('holds the last frame of a non-looping animation', async () => {
+    vi.useFakeTimers()
+    const once: CharacterManifest = { ...cat, animations: { idle: { file: 'sprites/idle.png', frames: 4, columns: 4, frame_width: 64, frame_height: 64, fps: 20, loop: false } } }
+    render(<CharacterView manifest={once} animation="idle" size={100} />)
+    await act(async () => { vi.advanceTimersByTime(2000) })
+    expect(screen.getByTestId('sprite')).toHaveAttribute('data-frame', '3')
+    vi.useRealTimers()
+  })
+  it('picks the default animation from the pack state_map', () => {
+    const m: CharacterManifest = { ...cat, state_map: { walking: 'run' }, animations: { ...cat.animations, run: cat.animations.idle, walk: cat.animations.idle } }
+    expect(animationFor(m, undefined, 'walking').name).toBe('run')
+    expect(animationFor({ ...m, state_map: {} }, undefined, 'walking').name).toBe('walk')
+  })
+  it('falls back from run to walk to idle', () => {
+    expect(resolveAnimation(cat, 'run')).toBe('idle')
+    expect(resolveAnimation({ animations: { idle: cat.animations.idle, walk: cat.animations.idle } }, 'run')).toBe('walk')
+  })
   it('mirrors when the pet faces the other way', () => {
     render(<CharacterView manifest={dog} size={100} facing="left" />)
     expect(screen.getByTestId('character').style.transform).toContain('scaleX(-1)')

@@ -40,7 +40,8 @@ const actions: [string, string, () => void][] = [
 ]
 
 export function PetView() {
-  const { snap, character, petState, animation, bubble, facing, dismissBubble } = useApp()
+  const { snap, character, petState, animation: stateAnimation, bubble, facing, motion: locomotion, dismissBubble } = useApp()
+  const animation = locomotion !== 'none' && !['sleeping', 'cleaning'].includes(petState) ? locomotion : stateAnimation
   const root = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const [hover, setHover] = useState(false)

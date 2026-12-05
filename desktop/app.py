@@ -147,6 +147,92 @@ def smoke_test(app: MoiPetApp, out: str | None) -> None:
         QTimer.singleShot(ms, fn)
 
 
+def tour_run(app: "MoiPetApp", out: str) -> None:
+    """Drives every dog animation through real behaviour events in the live window, then checks drag / click / locomotion / always-on-top."""
+    from PySide6.QtCore import QPoint
+    svc, wm = app.service, app.wm
+    rep: dict = {"animations": {}, "interactions": {}}
+    wm.pet.page()   # ensure created
+    svc.dispatch("set_character", ["default-dog"])
+    JS = "(()=>{const e=document.querySelector('[data-testid=sprite]');return e?e.dataset.anim+'|'+e.dataset.frame:''})()"
+    seq = [("idle", None, "idle"), ("walk", "WALK", "walk"), ("run", "SUMMONED", "run"), ("sit", "FOCUS_START", "sit"), ("drowsy", "DROWSY_REPEATED", "drowsy"),
+           ("sleep", "SLEEP_START", "sleep"), ("jump", "PETTED", "jump"), ("play", "PLAY", "play"), ("stretch", "BORED", "stretch")]
+    state = {"i": 0}
+
+    def grab(name: str) -> None:
+        try:
+            from PIL import ImageGrab
+            g = wm.pet.geometry(); d = wm.pet.devicePixelRatio()
+            ImageGrab.grab(bbox=(int(g.x() * d), int(g.y() * d), int((g.x() + g.width()) * d), int((g.y() + g.height()) * d)), all_screens=True).save(f"{out}.{name}.png")
+        except Exception as e:
+            rep["grab_error"] = repr(e)
+
+    def next_anim() -> None:
+        i = state["i"]
+        if i >= len(seq):
+            return interactions()
+        name, ev, want = seq[i]
+        for e in ("FOCUS_START", "SLEEP_START", "CLEANING_START"):
+            svc.behaviour.end(e)
+        if ev:
+            svc.behaviour._last_fired.clear(); svc.behaviour.trigger(ev, force=True)
+        def read1() -> None:
+            wm.pet.page().runJavaScript(JS, lambda v: after1(name, want, v))
+        QTimer.singleShot(900, read1)
+
+    def after1(name, want, v1) -> None:
+        def read2() -> None:
+            wm.pet.page().runJavaScript(JS, lambda v2: done(name, want, v1, v2))
+        QTimer.singleShot(500, read2)
+
+    def done(name, want, v1, v2) -> None:
+        f1, f2 = (v1.split("|") + ["", ""])[:2], (v2.split("|") + ["", ""])[:2]
+        rep["animations"][name] = {"sheet": f1[0], "ok_sheet": f1[0].endswith(f"/{want}.png") or f1[0].endswith(f"{want}.png"),
+                                   "frame_t1": f1[1], "frame_t2": f2[1], "advanced": f1[1] != f2[1], "state": svc.behaviour.state.value}
+        grab(name)
+        state["i"] += 1
+        QTimer.singleShot(100, next_anim)
+
+    def interactions() -> None:
+        for e in ("FOCUS_START", "SLEEP_START"):
+            svc.behaviour.end(e)
+        svc.behaviour.trigger("PETTED", force=True); svc.behaviour.expire()
+        pet = wm.pet
+        # always on top + translucent + frameless
+        from PySide6.QtCore import Qt
+        rep["interactions"]["always_on_top"] = bool(pet.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+        rep["interactions"]["frameless"] = bool(pet.windowFlags() & Qt.WindowType.FramelessWindowHint)
+        # drag
+        p0 = pet.pos(); pet.handle("win.drag_begin", []); pet.handle("win.drag_move", [-120, -40]); pet.handle("win.drag_end", [])
+        p1 = pet.pos(); rep["interactions"]["drag_moved"] = [p1.x() - p0.x(), p1.y() - p0.y()]
+        rep["interactions"]["drag_persisted"] = svc.settings.pet.position == {"x": p1.x(), "y": p1.y()}
+        # click -> chat opens (synthetic pointer events through the real DOM handlers)
+        pet.page().runJavaScript("(()=>{const b=document.querySelector('.pet-body');const o={bubbles:true,button:0,pointerId:1,screenX:10,screenY:10};b.dispatchEvent(new PointerEvent('pointerdown',o));b.dispatchEvent(new PointerEvent('pointerup',o))})()")
+        QTimer.singleShot(1200, lambda: loco(p1))
+
+    def loco(p1) -> None:
+        rep["interactions"]["click_opens_chat"] = "chat" in wm.windows and wm.windows["chat"].isVisible()
+        wm.close_window("chat")
+        pet = wm.pet
+        wm.move_to(p1.x() - 300, p1.y(), 1400)          # walking left, slow
+        seen: list[str] = []
+        def sample() -> None:
+            pet.page().runJavaScript("(()=>{const e=document.querySelector('[data-testid=character]');const s=document.querySelector('[data-testid=sprite]');return (s?s.dataset.anim:'')+'|'+(e?e.style.transform:'')})()", lambda v: seen.append(v))
+        for k in range(1, 6):
+            QTimer.singleShot(k * 250, sample)
+        QTimer.singleShot(2200, lambda: fin(seen, p1))
+
+    def fin(seen, p1) -> None:
+        rep["interactions"]["moving_samples"] = seen
+        rep["interactions"]["walk_or_run_while_moving"] = any(("walk" in x or "run" in x) for x in seen)
+        rep["interactions"]["faces_left_when_moving_left"] = any("scaleX(-1)" in x for x in seen)
+        rep["interactions"]["window_moved_left"] = wm.pet.x() < p1.x()
+        rep["interactions"]["still_transparent_click_through"] = click_through_probe(app)
+        Path(out).write_text(json.dumps(rep, indent=2), "utf-8"); print(json.dumps(rep, indent=2)); app.quit()
+
+    QTimer.singleShot(3500, next_anim)
+
+
 def perf_run(app: "MoiPetApp", out: str) -> None:
     """Measures startup, RAM (whole process tree incl. WebEngine renderers), CPU and animation FPS per scenario. Real numbers on THIS machine."""
     import psutil
@@ -204,6 +290,7 @@ def perf_run(app: "MoiPetApp", out: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke-test", metavar="REPORT", nargs="?", const="", help="start, verify the UI boots, write a report and exit")
+    ap.add_argument("--tour", metavar="REPORT", help="drive every animation + interactions in the live window and write a report")
     ap.add_argument("--perf", metavar="REPORT", help="measure startup/RAM/CPU/FPS and write a JSON report")
     ap.add_argument("--data-dir", help="override the data directory (for tests)")
     args, qt_args = ap.parse_known_args(argv)
@@ -222,6 +309,8 @@ def main(argv: list[str] | None = None) -> int:
     app.start()
     if args.smoke_test is not None:
         smoke_test(app, args.smoke_test or None)
+    if args.tour:
+        tour_run(app, args.tour)
     if args.perf:
         perf_run(app, args.perf)
     code = qapp.exec()

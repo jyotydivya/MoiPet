@@ -3,12 +3,12 @@ import { dispatchEvent } from './bridge'
 import type { AppSnapshot } from './types'
 
 const chars = [
-  { id: 'default-dog', name: 'Biscuit (Dog)', description: 'Mock dog', character_type: 'dog', author: '', license: '', version: '1', builtin: true, rendering: 'image', animations: ['idle', 'walk'], expressions: [], sounds: [] },
+  { id: 'default-dog', name: 'Biscuit (Dog)', description: 'Mock dog', character_type: 'dog', author: '', license: '', version: '1', builtin: true, rendering: 'sprite', animations: ['idle', 'walk'], expressions: [], sounds: [] },
   { id: 'default-cat', name: 'Mochi (Cat)', description: 'Mock cat', character_type: 'cat', author: '', license: '', version: '1', builtin: true, rendering: 'sprite', animations: ['idle', 'walk'], expressions: [], sounds: [] },
 ]
 export const mockState: AppSnapshot = {
   settings: {
-    pet: { enabled: true, pet_size: 180, always_on_top: true, launch_on_start: false, animation_speed: 1, active_character: 'default-dog', wander: true, quiet_hours: { enabled: false, start: '22:00', end: '08:00' } },
+    pet: { enabled: true, pet_size: 220, always_on_top: true, launch_on_start: false, animation_speed: 1, active_character: 'default-dog', wander: true, quiet_hours: { enabled: false, start: '22:00', end: '08:00' } },
     behaviour: { visit_frequency_min: 0, water_frequency_min: 60, check_ins: false, idle_alert_enabled: true, idle_threshold_min: 10, idle_bark: true, notification_cooldown_min: 5, cleaning_effects: true },
     sound: { muted: false, master_volume: 0.7, category_enabled: { bark: true, meow: true }, speak_responses: false, tts_engine: 'auto', piper_voice_path: '', focus_sounds: false },
     focus: { focus_min: 25, break_min: 5, long_break_min: 15, sessions_before_long_break: 4, auto_start_next: false, idle_nudge_in_focus: true },

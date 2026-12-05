@@ -3,7 +3,7 @@
 The Qt layer calls `dispatch(name, args)`; only names in `build_commands()` are callable, and each command validates its input.
 """
 from __future__ import annotations
-import json, logging, logging.handlers, threading, time, urllib.request
+import json, logging, logging.handlers, random, threading, time, urllib.request
 from pathlib import Path
 from typing import Any, Callable
 from pydantic import ValidationError
@@ -96,6 +96,9 @@ class AppService:
         self._cleaning_until = 0.0
         self._cleaning_mode = ""
         self._tick_n = 0
+        self._rng = random.Random()
+        self._idle_since: float | None = None
+        self._next_antic = 0.0
         self._cmds: dict[str, Callable[..., Any]] | None = None
         self.bus.subscribe(self._on_event)
 
@@ -113,8 +116,8 @@ class AppService:
 
     def _resolve_animation(self, cid: str, event: str) -> dict:
         info = self.characters.adapt(cid, event)
-        state_anim = STATE_TO_ANIM.get(self.behaviour.state.value, "idle")
-        info["animation"] = self.characters.resolve_animation(cid, info.get("animation") or state_anim)
+        info["animation"] = (self.characters.resolve_animation(cid, info["animation"]) if info.get("animation")
+                             else self.characters.state_animation(cid, self.behaviour.state.value))
         return info
 
     def _detector_cfg(self) -> DetectorConfig:
@@ -203,6 +206,10 @@ class AppService:
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
+        if not self.db.kv_get("pixel_dog_resize"):      # one-time: the new pixel-art dog is wider; bump the old 180 px default
+            self.db.kv_set("pixel_dog_resize", True)
+            if self.settings.pet.pet_size == 180:
+                self.config.update({"pet": {"pet_size": 220}})
         with self.lock:
             self.behaviour.set_character(self.settings.pet.active_character)
             self.focus.restore()
@@ -236,6 +243,7 @@ class AppService:
             if self._tick_n % 5 == 0:
                 self._poll_activity()
                 self._reminders(now)
+                self._antics(now)
 
     def _alarm_sound(self) -> None:
         now, s = self.clock(), self.settings.sleep
@@ -272,6 +280,20 @@ class AppService:
         if b.check_ins and b.visit_frequency_min > 0 and now - self._last_visit >= b.visit_frequency_min * 60:
             if self.trigger("CHECK_IN", say="Hi, checking in. Need a stretch?"):
                 self._last_visit = now
+
+    def _antics(self, now: float) -> None:
+        """After a few quiet minutes the pet stretches or plays on its own (needs 'wander' on; never while sleeping/focusing/in quiet hours)."""
+        calm = (self.settings.pet.wander and self.sleep.state == "awake" and self.behaviour.state.value == "idle"
+                and self.behaviour._base.value == "idle" and not self.behaviour.in_quiet_hours())
+        if not calm:
+            self._idle_since = None
+            return
+        if self._idle_since is None:
+            self._idle_since, self._next_antic = now, now + self._rng.uniform(180, 360)
+            return
+        if now >= self._next_antic:
+            self.trigger(self._rng.choice(["BORED", "PLAY"]))
+            self._idle_since = None
 
     # ------------------------------------------------------------------ callbacks from subsystems
     def _focus_complete(self, phase: str, was_break: bool) -> None:

@@ -226,3 +226,29 @@ def test_drowsiness_levels_trigger_pet_and_persistent_bark(make_service, events)
 def test_shutdown_is_clean(make_service):
     svc = make_service(); svc.start(); svc.shutdown()
     with pytest.raises(Exception): svc.db.recent_messages()      # sqlite closed
+
+
+def test_idle_antics_stretch_or_play_then_respect_calm_rules(make_service, events):
+    c = Clock(); svc = make_service(clock=c); svc.bus.subscribe(events.append); svc.behaviour.end("STARTUP"); c.advance(10); svc.behaviour.expire()
+    for _ in range(5): svc.tick()
+    assert svc._idle_since is not None
+    c.advance(400)
+    for _ in range(5): svc.tick()
+    ev = [e.payload["event"] for e in events.of("PET_STATE_CHANGED") if e.payload.get("reason") == "trigger"]
+    assert "BORED" in ev[-1:] or "PLAY" in ev[-1:]
+    anim = [e.payload["animation"] for e in events.of("PET_STATE_CHANGED")][-1]; assert anim in ("stretch", "play")
+
+
+def test_no_antics_when_wander_off_or_sleeping(make_service):
+    c = Clock(); svc = make_service(clock=c); svc.config.update({"pet": {"wander": False}}); c.advance(10); svc.behaviour.expire()
+    for _ in range(5): svc.tick()
+    assert svc._idle_since is None
+    svc.config.update({"pet": {"wander": True}}); svc.dispatch("sleep_start", ["23:00"])
+    for _ in range(5): svc.tick()
+    assert svc._idle_since is None
+
+
+def test_old_default_pet_size_is_migrated_once(make_service):
+    svc = make_service(); svc.config.update({"pet": {"pet_size": 180}}); svc.start()
+    assert svc.settings.pet.pet_size == 220
+    svc.config.update({"pet": {"pet_size": 180}}); svc.start(); assert svc.settings.pet.pet_size == 180     # user's later choice respected

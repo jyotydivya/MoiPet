@@ -28,7 +28,8 @@ export function CharacterView({ manifest, animation, state, size, facing = 'righ
   const wrapStyle = { width: size, height: size, transform: flip ? 'scaleX(-1)' : undefined } as const
 
   if (manifest.rendering.type === 'sprite' && def) {
-    return <div {...common} style={wrapStyle}><SpriteCharacter id={manifest.id} anim={def} size={size} speed={s} /></div>
+    // sprite packs size the wrapper to the artwork so the click/drag hit-region hugs the character
+    return <div {...common} style={{ ...wrapStyle, width: 'fit-content', height: 'fit-content' }}><SpriteCharacter id={manifest.id} anim={def} size={size} speed={s} pixelArt={manifest.rendering.pixel_art} /></div>
   }
   if (manifest.rendering.type === 'model3d') {
     return <div {...common} style={wrapStyle}><Suspense fallback={null}><ModelCharacter manifest={manifest} expression={EXPRESSION_FOR_STATE[state ?? ''] ?? state} clip={def?.clip ?? 'Idle'} loop={def?.loop ?? true} size={size} speed={s} /></Suspense></div>

@@ -15,6 +15,7 @@ MAX_FILE_BYTES = 60 * 1024 * 1024
 MAX_FILES = 400
 EFFECTS = {"none", "breathe", "bob", "sway", "bounce", "shake", "float", "sleep", "droop", "spin", "pulse"}
 SOUND_CATEGORIES = {"bark", "meow", "footsteps", "snore", "happy", "whine", "alert", "ui"}
+STATES = {"idle", "walking", "playing", "happy", "sad", "sleeping", "focus", "bored", "attention", "drowsy", "cleaning", "celebrating", "talking"}
 STANDARD_ANIMATIONS = ["idle", "walk", "sleep", "happy", "sad", "cleaning", "attention", "drowsy", "talk", "celebrate", "focus", "play", "bored"]
 
 
@@ -39,6 +40,7 @@ class Rendering(BaseModel):
     image: str | None = None      # image: static artwork path
     camera_distance: float = Field(3.2, ge=0.5, le=20)
     model_scale: float = Field(1.0, ge=0.01, le=100)
+    pixel_art: bool = False       # sprite: nearest-neighbour scaling when magnified
 
     @field_validator("model", "image")
     @classmethod
@@ -104,6 +106,7 @@ class Manifest(BaseModel):
     expressions: dict[str, Expression] = Field(default_factory=dict)
     sounds: dict[str, str] = Field(default_factory=dict)
     behaviour_map: dict[str, BehaviourEntry] = Field(default_factory=dict)
+    state_map: dict[str, str] = Field(default_factory=dict)   # pet state -> animation name (overrides the generic defaults)
     personality: Personality
 
     @field_validator("id")
@@ -144,6 +147,9 @@ class Manifest(BaseModel):
         for ev, entry in self.behaviour_map.items():
             if entry.animation and entry.animation not in self.animations:
                 raise ValueError(f"behaviour_map[{ev}] references unknown animation {entry.animation}")
+        for st, an in self.state_map.items():
+            if st not in STATES or an not in self.animations:
+                raise ValueError(f"state_map[{st}] -> {an}: unknown state or animation")
         for n, e in self.expressions.items():
             if e.animation and e.animation not in self.animations:
                 raise ValueError(f"expression {n} references unknown animation")

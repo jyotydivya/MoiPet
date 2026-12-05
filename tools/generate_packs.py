@@ -2,7 +2,6 @@
 
  - default_cat : procedural sprite sheets (Pillow)
  - default_cube3d : procedural .glb (hand-written glTF 2.0 writer, node animations)
- - default_dog : re-uses the project's existing assets/pet.png (cropped/downscaled), animated with allow-listed effects
 
 Run:  python tools/generate_packs.py
 """
@@ -169,42 +168,6 @@ def make_cat() -> None:
     (d / "character.json").write_text(json.dumps(m, indent=2), "utf-8")
 
 
-# ----------------------------------------------------------------------------- dog (existing artwork)
-def make_dog() -> None:
-    d = PACKS / "default_dog"; d.mkdir(parents=True, exist_ok=True)
-    src = ROOT / "assets" / "pet.png"
-    im = Image.open(src).convert("RGBA")
-    im = im.crop(im.getbbox())
-    im.thumbnail((420, 560), Image.LANCZOS)   # ~2x the largest default display size
-    im.save(d / "dog.webp", quality=90)
-    fx = lambda e, loop=True: {"effect": e, "loop": loop}
-    anims = {"idle": fx("breathe"), "walk": fx("bob"), "sleep": fx("sleep"), "happy": fx("bounce"), "sad": fx("droop"), "cleaning": fx("sway"),
-             "attention": fx("shake"), "drowsy": fx("droop"), "talk": fx("pulse"), "celebrate": fx("spin", False), "focus": fx("breathe"), "play": fx("bounce"), "bored": fx("sway")}
-    bm = {
-        "USER_RETURNED": {"animation": "happy", "movement": "approach", "sound": "bark", "say": ["Woof! Welcome back!"]},
-        "DROWSY_CHECKIN": {"animation": "attention", "movement": "approach", "sound": "whine", "say": ["*soft woof* You looked sleepy. All good?"]},
-        "DROWSY_REPEATED": {"animation": "drowsy", "movement": "approach", "sound": "whine", "say": ["You keep nodding off. Maybe a walk or a nap?"]},
-        "DROWSY_PERSISTENT": {"animation": "attention", "movement": "approach", "sound": "bark", "say": ["WOOF! Wake up! Please take a break."]},
-        "IDLE_ALERT": {"animation": "attention", "movement": "approach", "sound": "bark", "say": ["Woof? You've been away a while. Everything okay?"]},
-        "WAKE_UP": {"animation": "attention", "movement": "approach", "sound": "bark", "say": ["Woof woof! Time to wake up!"]},
-        "WATER_REMINDER": {"animation": "attention", "sound": "bark", "say": ["Woof! Water time!"]},
-        "CHECK_IN": {"animation": "attention", "sound": "bark", "say": ["Just checking in!"]},
-        "FOCUS_COMPLETE": {"animation": "celebrate", "sound": "happy", "say": ["You did it! Great focus session!"]},
-        "FOCUS_BREAK": {"animation": "happy", "sound": "happy", "say": ["Break time! Stretch those legs."]},
-        "SUMMONED": {"animation": "happy", "movement": "approach", "sound": "bark", "say": ["I'm here!"]},
-        "STARTUP": {"animation": "happy", "sound": "bark", "say": ["Good morning! I'm ready!"]},
-        "CLEANING_START": {"animation": "cleaning", "say": ["Time to sweep the dust away!"]},
-    }
-    m = {"id": "default-dog", "name": "Biscuit (Dog)", "description": "Your original MoiPet dog, migrated from the Electron version. Animated with allow-listed motion effects (single artwork).",
-         "character_type": "dog", "version": "2.0.0", "author": "MoiPet owner", "license": "User-supplied artwork",
-         "rendering": {"type": "image", "image": "dog.webp", "default_size": 180, "animation_speed": 1.0, "facing": "right"},
-         "animations": anims, "expressions": {"happy": {"animation": "happy"}, "sleepy": {"animation": "drowsy"}, "sad": {"animation": "sad"}},
-         "sounds": {}, "behaviour_map": bm,
-         "personality": {"system_prompt": "You are Biscuit, a friendly, loyal, slightly playful dog who lives on the user's desktop. You help the user remember to drink water, stretch and take breaks, but you are never annoying. Reply in one or two short sentences, speak like a small companion, and never claim to be an AI assistant. Occasionally add a dog action in asterisks.",
-                         "traits": ["loyal", "playful", "encouraging"], "dialogue_style": "Warm and concise; occasional 'woof'.", "voice": {"rate": 1.05, "pitch": 1.0, "label": "bright"}}}
-    (d / "character.json").write_text(json.dumps(m, indent=2), "utf-8")
-
-
 # ----------------------------------------------------------------------------- 3D demo (.glb)
 def quat(axis, ang):
     s = math.sin(ang / 2); ax = axis
@@ -304,5 +267,5 @@ def make_cube() -> None:
 
 
 if __name__ == "__main__":
-    make_dog(); make_cat(); make_cube()
+    make_cat(); make_cube()   # the dog is built by tools/build_dog_sprites.py
     print("packs generated")

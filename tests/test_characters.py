@@ -29,7 +29,7 @@ def mgr(tmp_path):
 
 def test_builtin_packs_load_and_cover_all_render_types(mgr):
     ids = {c["id"]: c["rendering"] for c in mgr.list()}
-    assert ids == {"default-dog": "image", "default-cat": "sprite", "default-cube3d": "model3d"} and not mgr.errors
+    assert ids == {"default-dog": "sprite", "default-cat": "sprite", "default-cube3d": "model3d"} and not mgr.errors
 
 
 def test_every_builtin_animation_asset_exists(mgr):
@@ -105,7 +105,7 @@ def test_resolve_asset_blocks_traversal_and_manifest(mgr, rel):
 
 
 def test_resolve_asset_serves_valid_file(mgr):
-    assert mgr.resolve_asset("default-dog", "dog.webp").is_file()
+    assert mgr.resolve_asset("default-dog", "sprites/idle.png").is_file()
 
 
 def test_adapter_translates_same_event_per_character(mgr):
@@ -129,3 +129,50 @@ def test_personality_prompt_differs(mgr):
 def test_sprite_requires_frame_geometry():
     bad = minimal(rendering={"type": "sprite"}, animations={"idle": {"file": "a.png", "frames": 4}})
     with pytest.raises(Exception): Manifest.model_validate(bad)
+
+
+# ---------------------------------------------------------------- pixel-art dog pack
+DOG_ANIMS = {"idle", "walk", "run", "sit", "sleep", "jump", "play", "stretch"}
+
+
+def test_dog_pack_has_all_eight_animations_with_consistent_geometry(mgr):
+    m = mgr.get("default-dog").manifest
+    assert DOG_ANIMS <= set(m.animations) and m.rendering.type == "sprite" and m.rendering.pixel_art
+    geo = {(a.frame_width, a.frame_height) for a in m.animations.values()}
+    assert len(geo) == 1, "all dog animations must share one frame size so the pet never changes size between animations"
+    assert not m.animations["jump"].loop and not m.animations["stretch"].loop and m.animations["walk"].loop
+
+
+def test_dog_sheets_have_real_transparency_and_match_manifest(mgr):
+    from PIL import Image
+    import numpy as np
+    info = mgr.get("default-dog"); m = info.manifest
+    for name in DOG_ANIMS:
+        a = m.animations[name]; im = Image.open(info.root / a.file).convert("RGBA")
+        assert im.size == (a.frame_width * a.frames, a.frame_height), name
+        al = np.asarray(im)[..., 3]
+        assert set(np.unique(al)) <= {0, 255}, "binary alpha expected"
+        assert 0.35 < (al == 0).mean() < 0.9, f"{name}: no real transparent background"
+        for f in range(a.frames):                                  # every frame contains a dog and no frame is clipped on the border
+            fr = al[:, f * a.frame_width:(f + 1) * a.frame_width]
+            assert (fr > 0).sum() > 1500, f"{name}[{f}] empty"
+            assert not (fr[0].any() or fr[-1].any() or fr[:, 0].any() or fr[:, -1].any()), f"{name}[{f}] touches the border"
+        rgb = np.asarray(im)[..., :3].astype(int); op = al > 0
+        light_grey = (rgb.min(-1) > 200) & (rgb.max(-1) - rgb.min(-1) < 10) & op
+        assert light_grey.mean() < 0.004, f"{name}: leftover grey/white background pixels"
+
+
+def test_old_dog_artwork_is_gone(mgr):
+    assert not (mgr.get("default-dog").root / "dog.webp").exists() and mgr.get("default-dog").manifest.rendering.image is None
+
+
+def test_state_map_drives_default_animation_and_validates(mgr, tmp_path):
+    assert [mgr.state_animation("default-dog", s) for s in ("walking", "attention", "sleeping", "drowsy", "bored", "playing", "happy", "focus")] ==         ["walk", "run", "sleep", "drowsy", "stretch", "play", "jump", "sit"]
+    assert mgr.state_animation("default-cat", "walking") == "walk"        # packs without a state_map keep the generic mapping
+    bad = minimal(state_map={"idle": "nope"})
+    with pytest.raises(PackError): mgr.import_pack(make_pack(tmp_path, bad))
+
+
+def test_dog_events_use_dog_animations(mgr):
+    assert mgr.adapt("default-dog", "USER_RETURNED")["animation"] == "run" and mgr.adapt("default-dog", "PETTED")["animation"] == "jump"
+    assert mgr.adapt("default-dog", "BORED")["animation"] == "stretch" and mgr.resolve_animation("default-dog", "run") == "run"

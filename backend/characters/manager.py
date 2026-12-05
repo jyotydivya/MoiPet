@@ -9,7 +9,7 @@ log = logging.getLogger("moipet.characters")
 MANIFEST = "character.json"
 
 # Fallback animation chain when a pack lacks a requested animation.
-FALLBACKS = {"celebrate": ["happy", "idle"], "happy": ["idle"], "sad": ["idle"], "drowsy": ["sleep", "idle"],
+FALLBACKS = {"run": ["walk", "idle"], "celebrate": ["happy", "idle"], "happy": ["idle"], "sad": ["idle"], "drowsy": ["sleep", "idle"],
              "attention": ["happy", "idle"], "talk": ["idle"], "focus": ["idle"], "play": ["happy", "walk", "idle"],
              "bored": ["sad", "idle"], "cleaning": ["walk", "idle"], "walk": ["idle"], "sleep": ["idle"]}
 
@@ -202,6 +202,12 @@ class CharacterManager:
             if cand in anims:
                 return cand
         return next(iter(anims))
+
+    def state_animation(self, cid: str, state: str) -> str:
+        """Default animation for a pet state: the pack's `state_map` first, then the generic mapping, with fallbacks."""
+        info = self.packs.get(cid)
+        wanted = (info.manifest.state_map.get(state) if info else None) or STATE_TO_ANIM.get(state, "idle")
+        return self.resolve_animation(cid, wanted)
 
     def voice_prompt(self, cid: str) -> str:
         m = self.get(cid).manifest

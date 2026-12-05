@@ -24,7 +24,7 @@ class QuietHours(BaseModel):
 
 class PetSettings(BaseModel):
     enabled: bool = True
-    pet_size: int = Field(180, ge=60, le=600)
+    pet_size: int = Field(220, ge=60, le=600)
     always_on_top: bool = True
     launch_on_start: bool = False
     animation_speed: float = Field(1.0, ge=0.25, le=3.0)

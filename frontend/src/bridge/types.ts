@@ -11,8 +11,9 @@ export interface CharacterSummary {
 }
 export interface CharacterManifest {
   id: string; name: string; description: string; character_type: string; builtin?: boolean
-  rendering: { type: Rendering; default_size: number; animation_speed: number; facing: 'left' | 'right'; model?: string | null; image?: string | null; camera_distance: number; model_scale: number }
+  rendering: { type: Rendering; default_size: number; animation_speed: number; facing: 'left' | 'right'; model?: string | null; image?: string | null; camera_distance: number; model_scale: number; pixel_art?: boolean }
   animations: Record<string, AnimationDef>
+  state_map?: Record<string, string>
   expressions: Record<string, { animation?: string | null; morph: Record<string, number> }>
   personality: { system_prompt: string; traits: string[]; dialogue_style: string }
 }

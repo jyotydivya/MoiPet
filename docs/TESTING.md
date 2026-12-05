@@ -10,6 +10,8 @@ cd frontend; npm run typecheck
 .\.venv\Scripts\python tools\measure_camera_pipeline.py          # MediaPipe pipeline latency (synthetic frames)
 ```
 
+`python -m desktop.app --tour tour.json` drives every dog animation through real behaviour events in the live window (reads `data-anim`/`data-frame` from the DOM, saves screenshots) and checks drag, click-to-chat, always-on-top, walking/facing while moving and click-through.
+
 ## What is covered
 
 | Area | Where | What is checked |
@@ -22,7 +24,7 @@ cd frontend; npm run typecheck
 | Chat | `tests/test_chat.py` | token streaming, SQLite persistence, per-character personality in the prompt and history preserved across a switch, cancellation, concurrent-send rejection, no-model and missing-GGUF fallbacks, corrupt GGUF rejected by real llama.cpp, memory needs approval, cloud off by default |
 | Service integration | `tests/test_service.py` | command allow-list & argument validation; no path-taking commands; JSON channel layer; camera never auto-starts and needs consent; enable/disable releases device; camera failure is survivable; sleep stops camera and mutes reminders; alarm escalation & bark toggle; idle alert/return/disable/sleep interplay; character switch preserves focus+chat+settings; malicious pack rejected; sound policy (mute/category/focus/override); cleaning start/stop/disabled; water reminder & quiet hours |
 | Qt layer | `tests/test_desktop.py` | `moipet://` handler serves app/assets and refuses 8 traversal variants; screen clamp; **real app run (see below)** |
-| Frontend | `frontend/src/test/app.test.tsx` (22) | zod event validation; animation adapter fallbacks; renderer chosen per pack type and swapped live; sprite frame advance; facing mirror; store reaction to events; chat send/stream/stop/error/memory prompt; settings patching & clamping; camera consent dialog; model tab wording; focus dashboard live update |
+| Frontend | `frontend/src/test/app.test.tsx` (25) | zod event validation; animation adapter fallbacks; renderer chosen per pack type and swapped live; sprite frame advance; facing mirror; store reaction to events; chat send/stream/stop/error/memory prompt; settings patching & clamping; camera consent dialog; model tab wording; focus dashboard live update |
 | Perf guards | `tests/test_perf.py` | detector per-frame cost, engine throughput, SQLite write latency (generous ceilings) |
 
 ### The real-app test (`test_real_app_boots_switches_characters_and_cleans_up`)
