@@ -142,6 +142,19 @@ def test_character_switch_preserves_focus_chat_settings_and_state(make_service):
     assert svc.settings.pet.active_character == "default-cube3d"
 
 
+def test_switch_dog_frieren_dog_without_restart_keeps_state(make_service):
+    c = Clock(); svc = make_service(clock=c)
+    svc.dispatch("focus_start", [])
+    for cid in ("frieren", "default-dog", "frieren"):
+        svc.dispatch("set_character", [cid])
+        assert svc.settings.pet.active_character == cid and svc.behaviour.character_id == cid
+        assert svc.focus.running and svc.behaviour.state.value == "focus"
+        assert svc.characters.state_animation(cid, "focus") == "sit"
+    svc.behaviour.end("FOCUS_START"); svc.behaviour.trigger("PETTED", force=True)
+    assert svc.characters.get("frieren").manifest.animations["jump"].frames == 8
+    svc.dispatch("set_character", ["default-dog"]); assert svc.settings.pet.active_character == "default-dog"
+
+
 def test_remove_active_custom_character_falls_back(make_service, tmp_path):
     from test_characters import make_pack
     svc = make_service(); svc.host.picked["x"] = None

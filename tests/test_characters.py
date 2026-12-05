@@ -29,7 +29,7 @@ def mgr(tmp_path):
 
 def test_builtin_packs_load_and_cover_all_render_types(mgr):
     ids = {c["id"]: c["rendering"] for c in mgr.list()}
-    assert ids == {"default-dog": "sprite", "default-cat": "sprite", "default-cube3d": "model3d"} and not mgr.errors
+    assert ids == {"default-dog": "sprite", "frieren": "sprite", "default-cat": "sprite", "default-cube3d": "model3d"} and not mgr.errors
 
 
 def test_every_builtin_animation_asset_exists(mgr):
@@ -135,18 +135,23 @@ def test_sprite_requires_frame_geometry():
 DOG_ANIMS = {"idle", "walk", "run", "sit", "sleep", "jump", "play", "stretch"}
 
 
-def test_dog_pack_has_all_eight_animations_with_consistent_geometry(mgr):
-    m = mgr.get("default-dog").manifest
+PIXEL_PACKS = ["default-dog", "frieren"]
+
+
+@pytest.mark.parametrize("cid", PIXEL_PACKS)
+def test_dog_pack_has_all_eight_animations_with_consistent_geometry(mgr, cid):
+    m = mgr.get(cid).manifest
     assert DOG_ANIMS <= set(m.animations) and m.rendering.type == "sprite" and m.rendering.pixel_art
     geo = {(a.frame_width, a.frame_height) for a in m.animations.values()}
     assert len(geo) == 1, "all dog animations must share one frame size so the pet never changes size between animations"
     assert not m.animations["jump"].loop and not m.animations["stretch"].loop and m.animations["walk"].loop
 
 
-def test_dog_sheets_have_real_transparency_and_match_manifest(mgr):
+@pytest.mark.parametrize("cid", PIXEL_PACKS)
+def test_dog_sheets_have_real_transparency_and_match_manifest(mgr, cid):
     from PIL import Image
     import numpy as np
-    info = mgr.get("default-dog"); m = info.manifest
+    info = mgr.get(cid); m = info.manifest
     for name in DOG_ANIMS:
         a = m.animations[name]; im = Image.open(info.root / a.file).convert("RGBA")
         assert im.size == (a.frame_width * a.frames, a.frame_height), name
@@ -159,11 +164,22 @@ def test_dog_sheets_have_real_transparency_and_match_manifest(mgr):
             assert not (fr[0].any() or fr[-1].any() or fr[:, 0].any() or fr[:, -1].any()), f"{name}[{f}] touches the border"
         rgb = np.asarray(im)[..., :3].astype(int); op = al > 0
         light_grey = (rgb.min(-1) > 200) & (rgb.max(-1) - rgb.min(-1) < 10) & op
-        assert light_grey.mean() < 0.004, f"{name}: leftover grey/white background pixels"
+        if cid == "default-dog":                                   # (Frieren's cloak and hair are legitimately near-white)
+            assert light_grey.mean() < 0.004, f"{name}: leftover grey/white background pixels"
 
 
 def test_old_dog_artwork_is_gone(mgr):
     assert not (mgr.get("default-dog").root / "dog.webp").exists() and mgr.get("default-dog").manifest.rendering.image is None
+
+
+def test_frieren_pack_is_a_second_builtin_and_biscuit_is_untouched(mgr):
+    f, d = mgr.get("frieren"), mgr.get("default-dog")
+    assert f.builtin and f.manifest.name == "Frieren" and d.manifest.name.startswith("Biscuit")
+    assert (f.root / "sprites" / "idle.png").is_file() and not (f.root / "character.json").parent == d.root
+    assert mgr.resolve_asset("frieren", "sprites/run.png").is_file() and mgr.resolve_asset("default-dog", "sprites/run.png").is_file()
+    assert "Frieren" in mgr.voice_prompt("frieren") and "Biscuit" in mgr.voice_prompt("default-dog")
+    assert mgr.adapt("frieren", "USER_RETURNED")["movement"] == "calm" and mgr.adapt("default-dog", "USER_RETURNED")["movement"] == "approach"
+    assert [mgr.state_animation("frieren", s) for s in ("walking", "attention", "sleeping", "focus", "bored", "playing", "happy")] == ["walk", "run", "sleep", "sit", "stretch", "play", "jump"]
 
 
 def test_state_map_drives_default_animation_and_validates(mgr, tmp_path):

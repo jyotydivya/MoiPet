@@ -12,7 +12,7 @@ No Electron, no Node at runtime, no HTTP server.
 | | |
 |---|---|
 | **Desktop pet** | Transparent frameless window, click-through everywhere except the pet, drag anywhere (multi-monitor aware, position remembered), always-on-top option, wandering/approaching, summon, tray icon, launch on startup, hide / pause for an hour |
-| **Characters** | Unlimited packs (2D sprite sheets, single-image, 3D GLB). Built in: *Biscuit* (your pixel-art dog: idle, walk, run, sit, drowsy, sleep, jump, play, stretch), *Mochi* (cat), *Cubby* (3D demo). Library UI with preview, live switching, import (.zip/folder), removal, validation. Switching keeps your focus session, chat, settings and monitoring |
+| **Characters** | Unlimited packs (2D sprite sheets, single-image, 3D GLB). Built in: *Biscuit* (your pixel-art dog, the default), *Frieren* (your chibi pixel-art elf mage; both have idle/blink, walk, run, sit, drowsy, sleep, jump, play, stretch), *Mochi* (cat), *Cubby* (3D demo). Library UI with preview, live switching, import (.zip/folder), removal, validation. Switching keeps your focus session, chat, settings and monitoring |
 | **Behaviour engine** | One state machine (idle, walking, playing, happy, sad, sleeping, focus, bored, attention, drowsy, cleaning, celebrating, talking) with priorities, cooldowns, quiet hours and resume-after-interruption; an adapter turns the same event into different reactions per character |
 | **Chat** | Local llama.cpp GGUF models (you choose the file), streaming, stop button, persona per character, history in SQLite, “remember that…” memories with confirmation. Falls back to simple built-in replies when no model is set. Optional cloud chat is **off by default** |
 | **Drowsiness estimate** | Webcam + MediaPipe eye-openness (EAR) with smoothing, hysteresis, calibration. Blinks are ignored; sustained closure → gentle check-in → concerned reaction → configurable bark/wake-up prompt. **Off by default, explicit consent, visible indicator, nothing recorded** |
@@ -41,7 +41,7 @@ MoiPet does not download models. Pick any local `.gguf` in *Settings → Chat mo
 Camera monitoring is off until you enable it in *Settings → Camera* and accept the permission dialog. You may also need *Windows Settings → Privacy & security → Camera → Let desktop apps access your camera*. Click **Calibrate** once. This is a drowsiness estimate, not a medical or validated sleep detector.
 
 ### Creating a character
-Drop a `character.json` plus sprite sheets / image / `.glb` into a folder or zip and import it from *Settings → Characters*. Format and validation rules: [docs/CHARACTER_PACKS.md](docs/CHARACTER_PACKS.md). Copyrighted characters (e.g. Frieren) are not bundled; supply your own licensed art.
+Drop a `character.json` plus sprite sheets / image / `.glb` into a folder or zip and import it from *Settings → Characters*. Format and validation rules: [docs/CHARACTER_PACKS.md](docs/CHARACTER_PACKS.md). Frieren's art is the project owner's own supplied sheet (`assets/source/frieren_sheet.png`, sliced by `tools/build_frieren_sprites.py`); it is a fan-art character, so do not redistribute the pack without the right to. Other copyrighted characters are not bundled.
 
 ## Architecture
 
@@ -65,7 +65,7 @@ Measured on the development machine (Windows 11, 8 logical cores, 125 % display 
 
 | Check | Result |
 |---|---|
-| Python tests (`pytest tests`) | **142 passed**, 0 failed, 0 skipped (includes one test that launches the real app) |
+| Python tests (`pytest tests`) | **146 passed**, 0 failed, 0 skipped (includes one test that launches the real app) |
 | Frontend tests (`npm test`) / typecheck | **25 passed**, 0 failed / clean |
 | Real app run (`--smoke-test`) | React booted over the bridge; dog→cat→3D→dog switched live; chat + settings windows created/destroyed; camera stayed stopped; 0 renderer errors |
 | Click-through (Win32 `WindowFromPoint`, DPI-aware) | pet body → pet window ✔; transparent corner → *not* our window ✔ |
@@ -89,7 +89,7 @@ Measured on the development machine (Windows 11, 8 logical cores, 125 % display 
 * PyTorch/Transformers are not used by the runtime (llama.cpp + MediaPipe cover the AI needs) and are excluded from the package; ONNX Runtime is present only as Piper's engine.
 * 3D: only the generated demo model is tested; facial morph targets and skinned rigs are supported by the renderer but untested with real assets.
 * Click-through uses a window mask updated every ≤0.5 s from DOM rectangles; very fast animations that move outside the reported rectangles may briefly be click-through.
-* The cat sprites and cube are simple original art; “Frieren” and other IP characters are import-only.
+* The cat sprites and cube are simple original art. Frieren and the dog are user-supplied artwork; other IP characters are import-only.
 * Multi-monitor behaviour is implemented (screen clamp, per-screen overlay) but was tested on a single monitor.
 
 ## License

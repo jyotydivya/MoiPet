@@ -151,13 +151,13 @@ def tour_run(app: "MoiPetApp", out: str) -> None:
     """Drives every dog animation through real behaviour events in the live window, then checks drag / click / locomotion / always-on-top."""
     from PySide6.QtCore import QPoint
     svc, wm = app.service, app.wm
-    rep: dict = {"animations": {}, "interactions": {}}
+    rep: dict = {"animations": {}, "switches": [], "interactions": {}}
+    chars = ["default-dog", "frieren"]
     wm.pet.page()   # ensure created
-    svc.dispatch("set_character", ["default-dog"])
     JS = "(()=>{const e=document.querySelector('[data-testid=sprite]');return e?e.dataset.anim+'|'+e.dataset.frame:''})()"
     seq = [("idle", None, "idle"), ("walk", "WALK", "walk"), ("run", "SUMMONED", "run"), ("sit", "FOCUS_START", "sit"), ("drowsy", "DROWSY_REPEATED", "drowsy"),
            ("sleep", "SLEEP_START", "sleep"), ("jump", "PETTED", "jump"), ("play", "PLAY", "play"), ("stretch", "BORED", "stretch")]
-    state = {"i": 0}
+    state = {"i": 0, "c": -1}
 
     def grab(name: str) -> None:
         try:
@@ -169,16 +169,27 @@ def tour_run(app: "MoiPetApp", out: str) -> None:
 
     def next_anim() -> None:
         i = state["i"]
-        if i >= len(seq):
-            return interactions()
+        if state["c"] < 0 or i >= len(seq):
+            state["c"] += 1; state["i"] = i = 0
+            if state["c"] >= len(chars):
+                return interactions()
+            svc.dispatch("set_character", [chars[state["c"]]])
+            return QTimer.singleShot(1200, lambda: switched(next_anim))
         name, ev, want = seq[i]
         for e in ("FOCUS_START", "SLEEP_START", "CLEANING_START"):
             svc.behaviour.end(e)
         if ev:
             svc.behaviour._last_fired.clear(); svc.behaviour.trigger(ev, force=True)
+        elif svc.behaviour._current:
+            svc.behaviour.end(svc.behaviour._current.event)     # the previous character's timed reaction would otherwise still be playing
         def read1() -> None:
             wm.pet.page().runJavaScript(JS, lambda v: after1(name, want, v))
         QTimer.singleShot(900, read1)
+
+    def switched(then) -> None:
+        cid = chars[state["c"]]
+        wm.pet.page().runJavaScript("(()=>{const e=document.querySelector('[data-testid=character]');return e?e.dataset.character+'|'+e.dataset.rendering:''})()",
+                                    lambda v: (rep["switches"].append({"to": cid, "dom": v, "ok": v == f"{cid}|sprite"}), then()))
 
     def after1(name, want, v1) -> None:
         def read2() -> None:
@@ -187,9 +198,9 @@ def tour_run(app: "MoiPetApp", out: str) -> None:
 
     def done(name, want, v1, v2) -> None:
         f1, f2 = (v1.split("|") + ["", ""])[:2], (v2.split("|") + ["", ""])[:2]
-        rep["animations"][name] = {"sheet": f1[0], "ok_sheet": f1[0].endswith(f"/{want}.png") or f1[0].endswith(f"{want}.png"),
+        rep["animations"].setdefault(chars[state["c"]], {})[name] = {"sheet": f1[0], "ok_sheet": f1[0].endswith(f"/{want}.png") or f1[0].endswith(f"{want}.png"),
                                    "frame_t1": f1[1], "frame_t2": f2[1], "advanced": f1[1] != f2[1], "state": svc.behaviour.state.value}
-        grab(name)
+        grab(chars[state["c"]] + "." + name)
         state["i"] += 1
         QTimer.singleShot(100, next_anim)
 
@@ -228,6 +239,18 @@ def tour_run(app: "MoiPetApp", out: str) -> None:
         rep["interactions"]["faces_left_when_moving_left"] = any("scaleX(-1)" in x for x in seen)
         rep["interactions"]["window_moved_left"] = wm.pet.x() < p1.x()
         rep["interactions"]["still_transparent_click_through"] = click_through_probe(app)
+        rep["interactions"]["character_during_interactions"] = svc.settings.pet.active_character
+        svc.dispatch("set_character", ["default-dog"])
+        QTimer.singleShot(1200, lambda: switched_back())
+
+    def switched_back() -> None:
+        state["c"] = 0
+        def chk(v) -> None:
+            rep["switches"].append({"to": "default-dog (final)", "dom": v, "ok": v == "default-dog|sprite"})
+            wm.pet.page().runJavaScript(JS, lambda a: (rep.__setitem__("final_dog_sprite", a), end()))
+        wm.pet.page().runJavaScript("(()=>{const e=document.querySelector('[data-testid=character]');return e?e.dataset.character+'|'+e.dataset.rendering:''})()", chk)
+
+    def end() -> None:
         Path(out).write_text(json.dumps(rep, indent=2), "utf-8"); print(json.dumps(rep, indent=2)); app.quit()
 
     QTimer.singleShot(3500, next_anim)

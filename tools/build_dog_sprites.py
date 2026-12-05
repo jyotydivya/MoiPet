@@ -95,6 +95,33 @@ def largest_components(mask: np.ndarray, frac: float = 0.015) -> np.ndarray:
     return np.isin(lab, [k for k, v in sizes.items() if v >= big * frac])
 
 
+def align_frames(frames: dict, cw: int, ch: int, margin: int = 80, inset: int = INSET):
+    """Per animation, put the "ground" and horizontal centre on shared coordinates (keeps jump height & run motion relative), then
+    return the padded canvases and the single crop box that fits every frame of every animation."""
+    # ---- alignment: per animation, put the "ground" and the horizontal centre on shared coordinates (keeps jump height & run motion relative)
+    def bbox(a):
+        ys, xs = np.nonzero(a[..., 3]); return xs.min(), ys.min(), xs.max(), ys.max()
+    canvases: dict[str, list[np.ndarray]] = {}
+    H, W = ch - 2 * inset + 2 * margin, cw - 2 * inset + 2 * margin
+    for name, fl in frames.items():
+        bb = [bbox(f) for f in fl]
+        ground = int(np.percentile([b[3] for b in bb], 75)); cx = int(np.median([(b[0] + b[2]) / 2 for b in bb]))
+        cl = []
+        for f in fl:
+            c = np.zeros((H, W, 4), np.uint8)
+            fh, fw = f.shape[:2]
+            y0 = (H - margin - 1) - ground; x0 = (W // 2) - cx
+            ys, xs = max(0, y0), max(0, x0)
+            ye, xe = min(H, y0 + fh), min(W, x0 + fw)
+            c[ys:ye, xs:xe] = f[ys - y0: ye - y0, xs - x0: xe - x0]
+            cl.append(c)
+        canvases[name] = cl
+    allb = [bbox(c) for cl in canvases.values() for c in cl]
+    x0, y0 = max(0, min(b[0] for b in allb) - 2), max(0, min(b[1] for b in allb) - 2)
+    x1, y1 = min(W, max(b[2] for b in allb) + 3), min(H, max(b[3] for b in allb) + 3)
+    return canvases, (int(x0), int(y0), int(x1), int(y1))
+
+
 # (name, source row, frame slice, fps, loop)
 ANIMS = [
     ("idle", 0, slice(0, 8), 5, True), ("walk", 1, slice(0, 8), 9, True), ("run", 2, slice(0, 8), 13, True),
@@ -115,28 +142,7 @@ def main() -> None:
             cell = rgb[row * ch + INSET: (row + 1) * ch - INSET, col * cw + INSET: (col + 1) * cw - INSET]
             fl.append(key_cell(cell))
         frames[name] = fl
-    # ---- alignment: per animation, put the "ground" and the horizontal centre on shared coordinates (keeps jump height & run motion relative)
-    def bbox(a):
-        ys, xs = np.nonzero(a[..., 3]); return xs.min(), ys.min(), xs.max(), ys.max()
-    canvases: dict[str, list[np.ndarray]] = {}
-    H, W = ch - 2 * INSET + 2 * margin, cw - 2 * INSET + 2 * margin
-    for name, fl in frames.items():
-        bb = [bbox(f) for f in fl]
-        ground = int(np.percentile([b[3] for b in bb], 75)); cx = int(np.median([(b[0] + b[2]) / 2 for b in bb]))
-        cl = []
-        for f in fl:
-            c = np.zeros((H, W, 4), np.uint8)
-            fh, fw = f.shape[:2]
-            y0 = (H - margin - 1) - ground; x0 = (W // 2) - cx
-            ys, xs = max(0, y0), max(0, x0)
-            ye, xe = min(H, y0 + fh), min(W, x0 + fw)
-            c[ys:ye, xs:xe] = f[ys - y0: ye - y0, xs - x0: xe - x0]
-            cl.append(c)
-        canvases[name] = cl
-    allb = [bbox(c) for cl in canvases.values() for c in cl]
-    x0, y0 = max(0, min(b[0] for b in allb) - 2), max(0, min(b[1] for b in allb) - 2)
-    x1, y1 = min(W, max(b[2] for b in allb) + 3), min(H, max(b[3] for b in allb) + 3)
-    x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)
+    canvases, (x0, y0, x1, y1) = align_frames(frames, cw, ch)
     fw, fh = x1 - x0, y1 - y0
     print(f"unified frame {fw}x{fh}")
     (OUT / "sprites").mkdir(parents=True, exist_ok=True)
